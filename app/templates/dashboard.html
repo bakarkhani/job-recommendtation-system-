@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BDA Job Recommendation System - Dashboard</title>
+    <script>
+        window.location.replace('/landing?tab=analytics');
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .metric-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin: 10px 0;
+        }
+        .metric-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        .metric-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 20px;
+        }
+        h1 {
+            color: white;
+            margin: 20px 0;
+        }
+        h2 {
+            color: #667eea;
+            margin-top: 20px;
+        }
+        .loading {
+            text-align: center;
+            color: white;
+            font-size: 1.2em;
+        }
+        .error {
+            background: #ff6b6b;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .success {
+            background: #51cf66;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .container-main {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .refresh-btn {
+            background: white;
+            color: #667eea;
+            padding: 10px 20px;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        .refresh-btn:hover {
+            background: #f0f0f0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-main">
+        <h1>🎯 BDA Job Recommendation System - Analytics Dashboard</h1>
+        
+        <button class="refresh-btn" onclick="loadDashboard()">🔄 Refresh Dashboard</button>
+        
+        <div id="loading" class="loading" style="display: none;">Loading dashboard data...</div>
+        <div id="error" class="error" style="display: none;"></div>
+        
+        <!-- Summary Metrics -->
+        <div id="summary" style="display: none;">
+            <h2>📊 Summary Metrics</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                <div class="metric-box">
+                    <div class="metric-label">Total Jobs</div>
+                    <div class="metric-value" id="total_jobs">0</div>
+                </div>
+                <div class="metric-box">
+                    <div class="metric-label">Applications Sent</div>
+                    <div class="metric-value" id="total_apps">0</div>
+                </div>
+                <div class="metric-box">
+                    <div class="metric-label">Average Salary</div>
+                    <div class="metric-value" id="avg_salary">$0</div>
+                </div>
+                <div class="metric-box">
+                    <div class="metric-label">Top Location</div>
+                    <div class="metric-value" id="top_location">N/A</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Trending Skills -->
+        <div id="trending-section" style="display: none;" class="card">
+            <h2>📈 Trending Skills (Last 30 Days)</h2>
+            <div class="chart-container">
+                <canvas id="trendingChart"></canvas>
+            </div>
+            <div id="trending-list" style="display: none;">
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr style="background: #f0f0f0;">
+                            <th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd;">Skill</th>
+                            <th style="padding: 10px; text-align: center; border-bottom: 2px solid #ddd;">Count</th>
+                            <th style="padding: 10px; text-align: center; border-bottom: 2px solid #ddd;">Percentage</th>
+                        </tr>
+                    </thead>
+                    <tbody id="trending-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Salary Distribution -->
+        <div id="salary-section" style="display: none;" class="card">
+            <h2>💰 Salary Distribution</h2>
+            <div class="chart-container">
+                <canvas id="salaryChart"></canvas>
+            </div>
+            <div id="salary-stats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-top: 15px;"></div>
+        </div>
+        
+        <!-- Market Insights -->
+        <div id="market-section" style="display: none;" class="card">
+            <h2>🌍 Job Market Insights</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div>
+                    <h3 style="color: #667eea; margin-bottom: 10px;">Top Locations</h3>
+                    <div id="top-locations"></div>
+                </div>
+                <div>
+                    <h3 style="color: #667eea; margin-bottom: 10px;">Top Companies</h3>
+                    <div id="top-companies"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Skills Demand -->
+        <div id="skills-section" style="display: none;" class="card">
+            <h2>🔧 Top In-Demand Skills</h2>
+            <div class="chart-container">
+                <canvas id="skillsChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Application Analytics -->
+        <div id="app-section" style="display: none;" class="card">
+            <h2>📧 Application Analytics</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+                <div class="metric-box" style="background: #4ecdc4;">
+                    <div class="metric-label">Total Applications Sent</div>
+                    <div class="metric-value" id="apps_total">0</div>
+                </div>
+                <div class="metric-box" style="background: #45b7d1;">
+                    <div class="metric-label">Unique Users</div>
+                    <div class="metric-value" id="apps_users">0</div>
+                </div>
+                <div class="metric-box" style="background: #96ceb4;">
+                    <div class="metric-label">Avg per User</div>
+                    <div class="metric-value" id="apps_avg">0</div>
+                </div>
+            </div>
+            <div id="apps-chart-container" class="chart-container"></div>
+        </div>
+        
+        <footer style="color: white; text-align: center; margin-top: 40px; padding: 20px;">
+            <p>BDA Job Recommendation System - Week 4 Analytics Dashboard</p>
+            <p style="font-size: 0.9em; opacity: 0.8;">Data refreshes automatically. Last updated: <span id="last-update">--:--:--</span></p>
+        </footer>
+    </div>
+
+    <script>
+        let charts = {};
+
+        async function loadDashboard() {
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            
+            loading.style.display = 'block';
+            error.style.display = 'none';
+            
+            try {
+                // Load all dashboard data
+                const [summary, trending, salary, market, skills, apps] = await Promise.all([
+                    fetch('/dashboard/summary').then(r => r.json()),
+                    fetch('/dashboard/trending-skills?days=30&top_k=20').then(r => r.json()),
+                    fetch('/dashboard/salary-distribution').then(r => r.json()),
+                    fetch('/dashboard/market-insights').then(r => r.json()),
+                    fetch('/dashboard/skills-demand?top_k=30').then(r => r.json()),
+                    fetch('/dashboard/applications').then(r => r.json()),
+                ]);
+
+                // Update summary
+                if (summary.summary) {
+                    updateSummary(summary.summary);
+                }
+
+                // Update trending skills
+                if (trending.chart) {
+                    updateTrendingSkills(trending.chart);
+                }
+
+                // Update salary
+                if (salary.chart) {
+                    updateSalary(salary.chart);
+                }
+
+                // Update market
+                if (market.insights) {
+                    updateMarket(market.insights);
+                }
+
+                // Update skills
+                if (skills.analysis) {
+                    updateSkills(skills.analysis);
+                }
+
+                // Update apps
+                if (apps.analytics) {
+                    updateApplications(apps.analytics);
+                }
+
+                document.getElementById('last-update').textContent = new Date().toLocaleTimeString();
+                loading.style.display = 'none';
+                
+            } catch (err) {
+                console.error('Error loading dashboard:', err);
+                error.textContent = `Error: ${err.message}`;
+                error.style.display = 'block';
+                loading.style.display = 'none';
+            }
+        }
+
+        function updateSummary(data) {
+            document.getElementById('summary').style.display = 'block';
+            document.getElementById('total_jobs').textContent = data.total_jobs.toLocaleString();
+            document.getElementById('total_apps').textContent = data.total_applications_sent.toLocaleString();
+            document.getElementById('avg_salary').textContent = `$${data.average_salary.toLocaleString()}`;
+            document.getElementById('top_location').textContent = data.top_location.name;
+        }
+
+        function updateTrendingSkills(data) {
+            document.getElementById('trending-section').style.display = 'block';
+            
+            const skills = data.trending_skills.slice(0, 15);
+            const labels = skills.map(s => s.skill);
+            const values = skills.map(s => s.count);
+            
+            updateChart('trendingChart', {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Job Postings',
+                        data: values,
+                        backgroundColor: '#667eea',
+                        borderColor: '#667eea',
+                        borderWidth: 1,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+
+            const tbody = document.getElementById('trending-tbody');
+            tbody.innerHTML = skills.map(s => `
+                <tr style="border-bottom: 1px solid #ddd;">
+                    <td style="padding: 10px;">${s.skill}</td>
+                    <td style="padding: 10px; text-align: center;">${s.count}</td>
+                    <td style="padding: 10px; text-align: center;">${s.percentage.toFixed(1)}%</td>
+                </tr>
+            `).join('');
+            
+            document.getElementById('trending-list').style.display = 'block';
+        }
+
+        function updateSalary(data) {
+            document.getElementById('salary-section').style.display = 'block';
+            
+            const dist = data.distribution;
+            const labels = dist.map(d => `$${(d.range_min/1000).toFixed(0)}k-${(d.range_max/1000).toFixed(0)}k`);
+            const values = dist.map(d => d.count);
+            
+            updateChart('salaryChart', {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: ['#667eea', '#764ba2', '#f093fb', '#4facfe', '#00f2fe', '#43e97b'],
+                        borderColor: 'white',
+                        borderWidth: 2,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+
+            const stats = document.getElementById('salary-stats');
+            stats.innerHTML = `
+                <div style="background: #f0f0f0; padding: 15px; border-radius: 5px;">
+                    <div style="font-size: 0.9em; color: #666;">Average</div>
+                    <div style="font-size: 1.5em; color: #667eea; font-weight: bold;">$${data.average_salary.toLocaleString()}</div>
+                </div>
+                <div style="background: #f0f0f0; padding: 15px; border-radius: 5px;">
+                    <div style="font-size: 0.9em; color: #666;">Median</div>
+                    <div style="font-size: 1.5em; color: #667eea; font-weight: bold;">$${data.median_salary.toLocaleString()}</div>
+                </div>
+                <div style="background: #f0f0f0; padding: 15px; border-radius: 5px;">
+                    <div style="font-size: 0.9em; color: #666;">Minimum</div>
+                    <div style="font-size: 1.5em; color: #667eea; font-weight: bold;">$${data.min_salary.toLocaleString()}</div>
+                </div>
+                <div style="background: #f0f0f0; padding: 15px; border-radius: 5px;">
+                    <div style="font-size: 0.9em; color: #666;">Maximum</div>
+                    <div style="font-size: 1.5em; color: #667eea; font-weight: bold;">$${data.max_salary.toLocaleString()}</div>
+                </div>
+            `;
+        }
+
+        function updateMarket(data) {
+            document.getElementById('market-section').style.display = 'block';
+            
+            const locHtml = data.by_location.slice(0, 5).map(l => `
+                <div style="padding: 8px; border-bottom: 1px solid #ddd;">
+                    <strong>${l.location}</strong>: ${l.count} jobs
+                </div>
+            `).join('');
+            
+            const compHtml = data.by_company.slice(0, 5).map(c => `
+                <div style="padding: 8px; border-bottom: 1px solid #ddd;">
+                    <strong>${c.company}</strong>: ${c.count} jobs
+                </div>
+            `).join('');
+            
+            document.getElementById('top-locations').innerHTML = locHtml;
+            document.getElementById('top-companies').innerHTML = compHtml;
+        }
+
+        function updateSkills(data) {
+            document.getElementById('skills-section').style.display = 'block';
+            
+            const skills = data.top_skills.slice(0, 15);
+            const labels = skills.map(s => s.skill);
+            const values = skills.map(s => s.demand);
+            
+            updateChart('skillsChart', {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Demand',
+                        data: values,
+                        backgroundColor: '#764ba2',
+                        borderColor: '#764ba2',
+                        borderWidth: 1,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function updateApplications(data) {
+            document.getElementById('app-section').style.display = 'block';
+            
+            document.getElementById('apps_total').textContent = data.total_applications_sent.toLocaleString();
+            document.getElementById('apps_users').textContent = data.by_user.length;
+            document.getElementById('apps_avg').textContent = (data.total_applications_sent / (data.by_user.length || 1)).toFixed(1);
+        }
+
+        function updateChart(canvasId, config) {
+            const ctx = document.getElementById(canvasId);
+            if (charts[canvasId]) {
+                charts[canvasId].destroy();
+            }
+            charts[canvasId] = new Chart(ctx, config);
+        }
+
+        // Load dashboard on page load
+        window.addEventListener('load', loadDashboard);
+        
+        // Auto-refresh every 5 minutes
+        setInterval(loadDashboard, 5 * 60 * 1000);
+    </script>
+</body>
+</html>

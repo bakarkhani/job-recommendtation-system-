@@ -1,0 +1,123 @@
+version: '3.8'
+
+services:
+  # Main Flask application
+  app:
+    build: .
+    container_name: job-recommendation-app
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      - FLASK_DEBUG=0
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - SMTP_SERVER=${SMTP_SERVER:-}
+      - SMTP_PORT=${SMTP_PORT:-}
+      - SENDER_EMAIL=${SENDER_EMAIL:-}
+      - SENDER_PASSWORD=${SENDER_PASSWORD:-}
+      - SENDGRID_API_KEY=${SENDGRID_API_KEY:-}
+      - DATABASE_URL=sqlite:///./sql/jobs.db
+      - KAFKA_BOOTSTRAP=${KAFKA_BOOTSTRAP:-localhost:9092}
+    volumes:
+      - ./sql:/app/sql
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./ml_models:/app/ml_models
+    depends_on:
+      - db
+    networks:
+      - job-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # PostgreSQL Database (optional, for scaling)
+  db:
+    image: postgres:15-alpine
+    container_name: job-recommendation-db
+    environment:
+      - POSTGRES_USER=jobadmin
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-jobadmin123}
+      - POSTGRES_DB=job_recommendations
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - job-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobadmin"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis for caching (optional, for scaling)
+  redis:
+    image: redis:7-alpine
+    container_name: job-recommendation-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - job-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Kafka (optional, for real-time streaming)
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    container_name: job-recommendation-kafka
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    depends_on:
+      - zookeeper
+    networks:
+      - job-network
+    restart: unless-stopped
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.0
+    container_name: job-recommendation-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - job-network
+    restart: unless-stopped
+
+  # Nginx reverse proxy (optional, for production)
+  nginx:
+    image: nginx:alpine
+    container_name: job-recommendation-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - app
+    networks:
+      - job-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  job-network:
+    driver: bridge

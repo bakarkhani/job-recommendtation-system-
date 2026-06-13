@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NAVIGATE | AI Job Recommendation & Career Guidance System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Outfit & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0b0f17;
+            --card-bg: rgba(18, 24, 38, 0.45);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --accent-coral: #ff5a36;
+            --accent-coral-glow: rgba(255, 90, 54, 0.15);
+            --accent-purple: #8257e5;
+            --accent-blue: #38bdf8;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(255, 90, 54, 0.04) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(130, 87, 229, 0.06) 0%, transparent 40%),
+                linear-gradient(rgba(255,255,255,0.003) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.003) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Outfit', sans-serif;
+        }
+
+        /* Glassmorphism Panel */
+        .glass-panel {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+        }
+
+        .glass-panel-glow {
+            box-shadow: 0 0 40px var(--accent-coral-glow);
+        }
+
+        .glass-panel:hover {
+            border-color: rgba(255, 90, 54, 0.2);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Nav links & Active indicator */
+        .nav-link {
+            position: relative;
+            color: var(--text-secondary);
+            transition: color 0.3s ease;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: var(--text-primary);
+        }
+
+        .nav-link.active::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--accent-coral);
+            box-shadow: 0 0 10px var(--accent-coral);
+            border-radius: 2px;
+        }
+
+        /* Star grid animations */
+        .grid-accent-line {
+            background: linear-gradient(90deg, transparent, rgba(255, 90, 54, 0.15), transparent);
+            height: 1px;
+            width: 100%;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.1);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 90, 54, 0.3);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 90, 54, 0.6);
+        }
+
+        /* Toast Notifications */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: rgba(18, 24, 38, 0.95);
+            border: 1px solid var(--accent-coral);
+            box-shadow: 0 0 20px rgba(255, 90, 54, 0.2);
+            border-radius: 8px;
+            padding: 16px 24px;
+            z-index: 9999;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* Pulse glowing dots */
+        .glow-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-coral);
+            border-radius: 50%;
+            box-shadow: 0 0 0 0 rgba(255, 90, 54, 0.7);
+            animation: pulse-glow 2s infinite;
+        }
+
+        @keyframes pulse-glow {
+            0% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(255, 90, 54, 0.7);
+            }
+            70% {
+                transform: scale(1);
+                box-shadow: 0 0 0 10px rgba(255, 90, 54, 0);
+            }
+            100% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(255, 90, 54, 0);
+            }
+        }
+
+        /* Work mode badge */
+        .badge-remote  { background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.3); color: #34d399; }
+        .badge-onsite  { background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.3); color: #38bdf8; }
+        .badge-hybrid  { background: rgba(251,191,36,0.12); border: 1px solid rgba(251,191,36,0.3); color: #fbbf24; }
+        .badge-default { background: rgba(148,163,184,0.10); border: 1px solid rgba(148,163,184,0.2); color: #94a3b8; }
+
+        /* Web-RAG search bar */
+        #web-rag-bar { transition: max-height 0.35s ease, opacity 0.3s ease; max-height: 0; opacity: 0; overflow: hidden; }
+        #web-rag-bar.open { max-height: 120px; opacity: 1; }
+
+        /* Chat bubbles */
+        .chat-bubble-user {
+            background: rgba(255, 90, 54, 0.15);
+            border: 1px solid rgba(255, 90, 54, 0.3);
+            border-radius: 12px 12px 0 12px;
+        }
+
+        .chat-bubble-bot {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px 12px 12px 0;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans">
+
+    <!-- Global Toast Alert -->
+    <div id="toast" class="toast flex items-center gap-3">
+        <span id="toast-icon">💡</span>
+        <span id="toast-message" class="text-sm font-medium">Notification message</span>
+    </div>
+
+    <!-- Header Navigation -->
+    <header class="fixed top-0 left-0 w-full z-50 bg-slate-950/80 backdrop-blur-md border-b border-white/5 py-4 px-6 md:px-12">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <a href="#" class="flex items-center gap-3" onclick="switchTab('explore')">
+                <span class="text-2xl">🧭</span>
+                <span class="text-xl font-bold tracking-wider text-slate-50 font-display">NAVIGATE<span class="text-orange-500 font-extrabold">.</span>AI</span>
+            </a>
+            
+            <nav class="hidden md:flex items-center gap-8">
+                <a href="#" id="nav-explore" class="nav-link active text-sm font-semibold uppercase tracking-wider py-1" onclick="switchTab('explore')">Explore</a>
+                <a href="#" id="nav-matcher" class="nav-link text-sm font-semibold uppercase tracking-wider py-1 flex items-center gap-2" onclick="switchTab('matcher')">
+                    Matcher
+                    <span class="inline-block w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span>
+                </a>
+                <a href="#" id="nav-coach" class="nav-link text-sm font-semibold uppercase tracking-wider py-1" onclick="switchTab('coach')">AI Coach</a>
+                <a href="#" id="nav-analytics" class="nav-link text-sm font-semibold uppercase tracking-wider py-1" onclick="switchTab('analytics')">Analytics</a>
+                <a href="#" id="nav-applications" class="nav-link text-sm font-semibold uppercase tracking-wider py-1" onclick="switchTab('applications')">Sent Log</a>
+            </nav>
+
+            <div class="flex items-center gap-4">
+                <div class="hidden lg:flex items-center gap-2 px-3 py-1 bg-slate-900 border border-white/10 rounded-full text-[11px] text-slate-400">
+                    <div class="glow-dot"></div>
+                    <span id="ai-status-text">Checking System Status...</span>
+                </div>
+                <button class="bg-orange-500 hover:bg-orange-600 text-white font-medium text-xs md:text-sm px-5 py-2.5 rounded-full transition-all duration-300 shadow-lg shadow-orange-500/20" onclick="switchTab('matcher')">
+                    Analyze Resume
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="pt-28 pb-16 px-4 md:px-8 max-w-7xl mx-auto w-full min-h-[calc(100vh-100px)]">
+        
+        <!-- SECTION: EXPLORE (LANDING) -->
+        <section id="sec-explore" class="tab-content transition-all duration-300">
+            <div class="relative py-12 md:py-20 text-center flex flex-col items-center max-w-4xl mx-auto">
+                <div class="inline-block px-4 py-1.5 bg-orange-500/10 border border-orange-500/20 rounded-full text-xs font-semibold text-orange-500 uppercase tracking-widest mb-6 animate-pulse">
+                    AI-Powered Career Streaming Engine
+                </div>
+                
+                <h1 class="text-4xl md:text-6xl lg:text-7xl font-extrabold tracking-tight mb-8 leading-tight">
+                    Navigate Your <br class="hidden md:inline">
+                    <span class="bg-gradient-to-r from-orange-400 via-rose-500 to-indigo-500 bg-clip-text text-transparent">Career Journey</span> In Real-Time
+                </h1>
+                
+                <p class="text-base md:text-lg text-slate-400 max-w-2xl leading-relaxed mb-12">
+                    A big data pipelines-driven recommendation system utilizing Apache Spark MLlib, real-time Kafka streaming, and advanced LangGraph agents to map out your technical career trajectory.
+                </p>
+
+                <div class="flex flex-wrap items-center justify-center gap-4 mb-16">
+                    <button class="bg-orange-500 hover:bg-orange-600 text-white font-semibold px-8 py-4 rounded-full text-sm md:text-base transition-all duration-300 shadow-xl shadow-orange-500/30" onclick="switchTab('matcher')">
+                        🚀 Get Started: Upload Resume
+                    </button>
+                    <button class="bg-white/5 hover:bg-white/10 text-white border border-white/10 font-semibold px-8 py-4 rounded-full text-sm md:text-base transition-all duration-300" onclick="switchTab('analytics')">
+                        📊 Live Market Analytics
+                    </button>
+                </div>
+
+                <div class="grid-accent-line mb-16"></div>
+            </div>
+
+            <!-- Features Quick Grid -->
+            <div class="mb-20">
+                <div class="text-center mb-10">
+                    <h2 class="text-2xl md:text-3xl font-bold font-display">System Pipeline Highlights</h2>
+                    <p class="text-slate-400 text-sm mt-2">Under the hood of our BDA Platform</p>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="glass-panel p-8 text-left">
+                        <div class="text-4xl mb-4">⚡</div>
+                        <h3 class="text-lg font-bold mb-2">Kafka Stream Engine</h3>
+                        <p class="text-slate-400 text-sm leading-relaxed">Streams thousands of new jobs dynamically to vector databases and triggers real-time indexing.</p>
+                    </div>
+                    <div class="glass-panel p-8 text-left">
+                        <div class="text-4xl mb-4">🧠</div>
+                        <h3 class="text-lg font-bold mb-2">LangGraph AI Agent</h3>
+                        <p class="text-slate-400 text-sm leading-relaxed">Executes multi-agent career planning nodes to draft applications, compile resumes, and check skills.</p>
+                    </div>
+                    <div class="glass-panel p-8 text-left">
+                        <div class="text-4xl mb-4">📊</div>
+                        <h3 class="text-lg font-bold mb-2">Spark Analytics</h3>
+                        <p class="text-slate-400 text-sm leading-relaxed">Performs large-scale trend analysis on job listings, predicting salaries and trending skills.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Job Feed Section -->
+            <div>
+                <!-- Feed header with mode toggle -->
+                <div class="flex flex-col gap-4 mb-8 border-b border-white/5 pb-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-2xl font-bold font-display">Live Job Market Feed</h2>
+                            <p class="text-slate-400 text-xs mt-1">Real-time jobs from DB pipelines or live web sources</p>
+                        </div>
+                        <!-- Mode toggle -->
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs text-slate-500 font-mono mr-2">Page: <span id="jobs-page-num" class="text-orange-500">1</span></span>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-semibold text-slate-400">Mode:</span>
+                                <div class="relative inline-flex items-center cursor-pointer bg-slate-900 border border-white/10 rounded-full p-0.5 select-none" id="toggle-container" onclick="toggleWebRag()" style="width: 250px; height: 34px;">
+                                    <div class="w-1/2 text-center text-[10px] md:text-xs font-bold transition-all duration-300 z-10 text-orange-500" id="lbl-dataset">Dataset (5K)</div>
+                                    <div class="w-1/2 text-center text-[10px] md:text-xs font-bold transition-all duration-300 z-10 text-slate-400" id="lbl-live">Live Web RAG</div>
+                                    <div class="absolute top-0.5 left-0.5 bottom-0.5 bg-orange-500/15 border border-orange-500/30 rounded-full transition-all duration-300" id="toggle-slider" style="width: calc(50% - 1px); left: 0.5px;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Expandable Web-RAG search bar -->
+                    <div id="web-rag-bar" class="">
+                        <div class="flex items-center gap-3 bg-slate-900/60 border border-orange-500/20 rounded-xl p-3">
+                            <span class="text-orange-500 text-sm">🌐</span>
+                            <input id="web-rag-query" type="text" value="data engineer"
+                                placeholder="Search live jobs (e.g. data engineer, python developer...)"
+                                class="flex-1 bg-transparent text-sm text-slate-200 placeholder-slate-500 focus:outline-none"
+                                onkeydown="if(event.key==='Enter') fetchWebJobs()">
+                            <button onclick="fetchWebJobs()"
+                                class="bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold px-5 py-2 rounded-lg transition-all">
+                                Search
+                            </button>
+                            <span id="web-rag-status" class="text-xs text-slate-500 font-mono whitespace-nowrap"></span>
+                        </div>
+                        <p class="text-[10px] text-slate-600 mt-1 pl-2">Sources: RemoteOK · Arbeitnow · Jobicy · The Muse — fetched live, no login needed</p>
+                    </div>
+
+                    <!-- Filter bar -->
+                    <div id="filter-bar" class="flex flex-wrap items-center gap-3 mt-2">
+                        <select id="filter-work-mode" class="bg-slate-900 border border-white/10 text-slate-300 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-orange-500">
+                            <option value="">All Work Modes</option>
+                        </select>
+                        <select id="filter-job-type" class="bg-slate-900 border border-white/10 text-slate-300 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-orange-500">
+                            <option value="">All Job Types</option>
+                        </select>
+                        <select id="filter-experience-level" class="bg-slate-900 border border-white/10 text-slate-300 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-orange-500">
+                            <option value="">All Experience Levels</option>
+                        </select>
+                        <select id="filter-location" class="bg-slate-900 border border-white/10 text-slate-300 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-orange-500">
+                            <option value="">All Locations</option>
+                        </select>
+                        <button id="btn-clear-filters" class="text-[10px] text-orange-400 hover:text-orange-300 font-semibold px-2 py-1" onclick="clearFilters()">Clear</button>
+                        <span id="filter-status" class="text-[10px] text-slate-500 font-mono ml-auto"></span>
+                    </div>
+                </div>
+
+                <!-- Empty state (shown when no jobs) -->
+                <div id="empty-state" class="hidden col-span-full py-16 text-center">
+                    <div class="glass-panel p-10 inline-block">
+                        <span class="text-5xl block mb-4">📭</span>
+                        <h3 class="text-xl font-bold font-display text-slate-300 mb-2">No job suggestions yet</h3>
+                        <p class="text-sm text-slate-500 mb-6">The system needs data to find matches for you. Load the dataset to get started.</p>
+                        <button id="load-data-btn" onclick="loadDataset()" class="bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm px-8 py-3 rounded-lg transition-all shadow-lg shadow-orange-500/20">
+                            🔄 Load Data
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Job list container -->
+                <div id="jobs-feed-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Loading skeletons -->
+                    <div class="glass-panel p-6 animate-pulse"><div class="h-4 bg-slate-800 rounded w-2/3 mb-4"></div><div class="h-3 bg-slate-800 rounded w-1/2 mb-2"></div><div class="h-3 bg-slate-800 rounded w-1/3 mb-6"></div><div class="h-8 bg-slate-800 rounded mb-2"></div></div>
+                    <div class="glass-panel p-6 animate-pulse"><div class="h-4 bg-slate-800 rounded w-2/3 mb-4"></div><div class="h-3 bg-slate-800 rounded w-1/2 mb-2"></div><div class="h-3 bg-slate-800 rounded w-1/3 mb-6"></div><div class="h-8 bg-slate-800 rounded mb-2"></div></div>
+                    <div class="glass-panel p-6 animate-pulse"><div class="h-4 bg-slate-800 rounded w-2/3 mb-4"></div><div class="h-3 bg-slate-800 rounded w-1/2 mb-2"></div><div class="h-3 bg-slate-800 rounded w-1/3 mb-6"></div><div class="h-8 bg-slate-800 rounded mb-2"></div></div>
+                </div>
+
+                <!-- Job Pagination (hidden in web-rag mode) -->
+                <div id="jobs-pagination" class="flex items-center justify-center gap-4 mt-10">
+                    <button id="btn-prev-jobs" class="bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-full px-5 py-2.5 text-xs font-semibold disabled:opacity-30 disabled:pointer-events-none" onclick="changeJobsPage(-1)">← Previous</button>
+                    <button id="btn-next-jobs" class="bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-full px-5 py-2.5 text-xs font-semibold disabled:opacity-30 disabled:pointer-events-none" onclick="changeJobsPage(1)">Next →</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: MATCHER & RECOMMENDATIONS -->
+        <section id="sec-matcher" class="tab-content hidden transition-all duration-300">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                
+                <!-- Left panel: Resume Upload / Match Status -->
+                <div class="lg:col-span-1 space-y-6">
+                    <div class="glass-panel p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-lg font-bold font-display flex items-center gap-2">
+                                <span>📄</span> Analyse Resume
+                            </h2>
+                            <button id="btn-toggle-input-mode" onclick="toggleInputMode()" class="text-xs text-orange-400 hover:underline font-semibold">
+                                Paste Text instead
+                            </button>
+                        </div>
+                        
+                        <!-- Drag-and-drop zone -->
+                        <div id="drop-zone" class="border-2 border-dashed border-white/10 rounded-xl p-8 text-center hover:border-orange-500/40 transition-all cursor-pointer relative animate-fade-in" onclick="document.getElementById('file-input').click()">
+                            <input type="file" id="file-input" class="hidden" accept=".pdf,.png,.jpg,.jpeg,.txt" onchange="handleFileSelect(event)">
+                            <div class="text-3xl mb-3 text-slate-400">📤</div>
+                            <p class="text-sm font-semibold mb-1">Drag and drop file here</p>
+                            <p class="text-xs text-slate-500">Supports PDF, Image, TXT</p>
+                            <div id="file-info" class="hidden mt-4 text-xs bg-slate-900 px-3 py-2 rounded text-orange-400 border border-orange-500/10"></div>
+                        </div>
+
+                        <!-- Textarea fallback -->
+                        <div id="paste-zone" class="hidden space-y-3">
+                            <textarea id="paste-text-area" rows="8" class="w-full bg-slate-950 border border-white/10 rounded-lg p-3 text-xs text-slate-200 focus:outline-none focus:border-orange-500 leading-relaxed font-mono" placeholder="Paste your resume text here..."></textarea>
+                            <p class="text-[10px] text-slate-500">Provide at least 50 characters of skills and experience context.</p>
+                        </div>
+
+                        <!-- Submit Upload Button -->
+                        <button id="btn-upload" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm py-3 rounded-lg mt-4 transition-all duration-300 shadow-md shadow-orange-500/10 disabled:opacity-50" onclick="analyzeResumeProfile()">
+                            Analyse Profile
+                        </button>
+                        
+                        <!-- OCR Engine Progress Status / 6-state machine panel -->
+                        <div id="upload-status-panel" class="hidden mt-6 bg-slate-900/40 border border-white/5 p-4 rounded-xl space-y-3">
+                            <div class="flex items-center justify-between text-xs font-semibold">
+                                <span id="status-title" class="text-slate-300">Idle</span>
+                                <span id="status-percent" class="text-orange-500 font-mono">0%</span>
+                            </div>
+                            <div class="w-full bg-slate-950 rounded-full h-1.5 overflow-hidden">
+                                <div id="status-bar" class="bg-orange-500 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <p id="status-detail" class="text-[10px] text-slate-400 leading-relaxed"></p>
+                            
+                            <!-- Alert indicators -->
+                            <div id="status-alert-success" class="hidden p-3 bg-green-500/10 border border-green-500/20 text-green-400 rounded-lg text-xs flex items-start gap-2">
+                                <span>✅</span>
+                                <div class="flex-1">
+                                    <strong class="block mb-0.5">Analysis Successful!</strong>
+                                    <span id="alert-success-text"></span>
+                                </div>
+                            </div>
+                            
+                            <div id="status-alert-warning" class="hidden p-3 bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 rounded-lg text-xs flex items-start gap-2">
+                                <span>⚠️</span>
+                                <div class="flex-1">
+                                    <strong class="block mb-0.5">Warning</strong>
+                                    <span id="alert-warning-text"></span>
+                                </div>
+                            </div>
+
+                            <div id="status-alert-error" class="hidden p-3 bg-red-500/10 border border-red-500/20 text-red-400 rounded-lg text-xs flex items-start gap-2">
+                                <span>❌</span>
+                                <div class="flex-1">
+                                    <strong class="block mb-0.5">Error</strong>
+                                    <span id="alert-error-text"></span>
+                                    <p id="alert-error-hint" class="mt-1 font-bold underline cursor-pointer hover:text-red-300" onclick="showPasteAreaDirect()">Or click here to paste text instead.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Extracted Profile Information Panel -->
+                    <div id="parsed-profile-card" class="glass-panel p-6 hidden">
+                        <h2 class="text-lg font-bold font-display mb-4 text-slate-200">Extracted Profile</h2>
+                        <div class="space-y-4 text-sm">
+                            <div>
+                                <span class="text-xs text-slate-500 block">Candidate Name</span>
+                                <span id="profile-name" class="font-semibold text-slate-200">Resume User</span>
+                            </div>
+                            <div>
+                                <span class="text-xs text-slate-500 block">Email Address</span>
+                                <span id="profile-email" class="font-semibold text-slate-200">unknown@example.com</span>
+                            </div>
+                            <div>
+                                <span class="text-xs text-slate-500 block flex items-center justify-between">
+                                    <span>Extracted Skill Tags</span>
+                                    <span id="profile-skills-count" class="text-orange-500 font-bold">0</span>
+                                </span>
+                                <div id="profile-skills" class="flex flex-wrap gap-1.5 mt-2">
+                                    <!-- Dynamic skill pills -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right panel: Recommendations, Gaps, Roadmap -->
+                <div class="lg:col-span-2 space-y-6">
+                    
+                    <!-- Tab sub-controls -->
+                    <div class="flex items-center gap-2 border-b border-white/5 pb-2">
+                        <button id="btn-sub-recs" class="px-5 py-2.5 border-b-2 border-orange-500 text-orange-500 text-sm font-semibold transition-all" onclick="switchSubTab('recs')">
+                            💼 Matching Jobs
+                        </button>
+                        <button id="btn-sub-roadmap" class="px-5 py-2.5 border-b-2 border-transparent text-slate-400 text-sm font-semibold hover:text-slate-200 transition-all" onclick="switchSubTab('roadmap')">
+                            🗺️ Roadmap & Gaps
+                        </button>
+                    </div>
+
+                    <!-- SUB-TAB A: Recommendations List -->
+                    <div id="sub-sec-recs" class="space-y-4">
+                        <div id="recs-placeholder" class="glass-panel p-12 text-center text-slate-400">
+                            <span class="text-4xl block mb-3">🔍</span>
+                            Please upload a resume in the left panel to trigger the LangGraph recommendation nodes.
+                        </div>
+
+                        <!-- Recommendations list dynamic container -->
+                        <div id="recs-list" class="space-y-4 hidden"></div>
+                    </div>
+
+                    <!-- SUB-TAB B: Career Roadmap & Skill Gaps -->
+                    <div id="sub-sec-roadmap" class="space-y-6 hidden">
+                        
+                        <div id="roadmap-placeholder" class="glass-panel p-12 text-center text-slate-400">
+                            <span class="text-4xl block mb-3">🗺️</span>
+                            Please analyze a resume first to view the career guidance roadmap.
+                        </div>
+
+                        <div id="roadmap-container" class="space-y-6 hidden">
+                            <!-- Skill Gap Panel -->
+                            <div class="glass-panel p-6">
+                                <h3 class="text-lg font-bold font-display text-orange-400 mb-3">Missing Skill Gaps (RAG)</h3>
+                                <p class="text-xs text-slate-400 mb-4">Calculated by checking requirements of top matches against your resume</p>
+                                
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <h4 class="text-xs text-slate-500 font-semibold mb-2">IDENTIFIED GAPS</h4>
+                                        <div id="gap-skills-list" class="flex flex-wrap gap-2">
+                                            <!-- Gap skill badges -->
+                                        </div>
+                                    </div>
+                                    <div class="space-y-3 text-xs bg-slate-900/60 p-4 rounded-xl border border-white/5">
+                                        <div>
+                                            <span class="text-slate-500 font-semibold">Priority:</span>
+                                            <span id="gap-priority" class="text-orange-500 font-bold ml-1 uppercase">High</span>
+                                        </div>
+                                        <div>
+                                            <span class="text-slate-500 font-semibold">Role Context:</span>
+                                            <p id="gap-context" class="text-slate-400 mt-1 leading-relaxed"></p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mt-6 border-t border-white/5 pt-4">
+                                    <h4 class="text-xs text-slate-500 font-semibold mb-2">RECOMMENDED LEARNING RESOURCES</h4>
+                                    <ul id="gap-resources" class="list-disc pl-4 text-xs text-slate-400 space-y-1.5">
+                                        <!-- Resource links -->
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <!-- Development Milestones Timeline -->
+                            <div class="glass-panel p-6">
+                                <h3 class="text-lg font-bold font-display text-slate-200 mb-4">6-Month Career Development Plan</h3>
+                                
+                                <div class="relative pl-6 border-l-2 border-orange-500/30 space-y-6" id="roadmap-timeline">
+                                    <!-- Dynamic milestones will populate here -->
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SECTION: AI COACH CHATBOT -->
+        <section id="sec-coach" class="tab-content hidden transition-all duration-300">
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                
+                <!-- Left panel: Coach introduction -->
+                <div class="lg:col-span-1 glass-panel p-6 space-y-4">
+                    <div class="text-3xl">🤖</div>
+                    <h2 class="text-xl font-bold font-display text-slate-200">AI Career Coach</h2>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Chat dynamically with our <span class="text-orange-500">CareerGuidanceAgent</span>. 
+                    </p>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        If you have analyzed a resume, the assistant automatically incorporates your skills and work background into the conversation thread to identify matching sectors, salary ranges, and technical study projects.
+                    </p>
+                    <div class="border-t border-white/5 pt-4 space-y-2">
+                        <button class="w-full bg-slate-900 border border-white/10 hover:bg-slate-800 text-xs text-slate-300 py-2 rounded-lg transition-all" onclick="sendQuickMessage('What skills should I learn next?')">
+                            💡 Ask about skill gaps
+                        </button>
+                        <button class="w-full bg-slate-900 border border-white/10 hover:bg-slate-800 text-xs text-slate-300 py-2 rounded-lg transition-all" onclick="sendQuickMessage('How can I improve my resume?')">
+                            📝 Resume review advice
+                        </button>
+                        <button class="w-full bg-slate-900 border border-white/10 hover:bg-slate-800 text-xs text-slate-300 py-2 rounded-lg transition-all" onclick="sendQuickMessage('What are the salary insights in job market?')">
+                            💰 Market salary trends
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Panel: Conversation box -->
+                <div class="lg:col-span-3 glass-panel flex flex-col h-[600px] overflow-hidden">
+                    <div class="bg-slate-900/80 px-6 py-4 border-b border-white/5 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-block w-2.5 h-2.5 rounded-full bg-orange-500 animate-ping"></span>
+                            <span class="text-sm font-bold font-display tracking-wider">CAREER COACH ASSISTANT</span>
+                        </div>
+                        <button class="text-xs text-slate-500 hover:text-slate-400 font-semibold" onclick="clearChat()">Clear Thread</button>
+                    </div>
+
+                    <!-- Chat conversation scrolling list -->
+                    <div id="chat-messages" class="flex-1 overflow-y-auto p-6 space-y-4">
+                        <!-- Welcome message -->
+                        <div class="flex items-start gap-3">
+                            <div class="w-8 h-8 rounded-full bg-orange-500/10 border border-orange-500/30 flex items-center justify-center text-xs">🤖</div>
+                            <div class="chat-bubble-bot p-4 text-xs md:text-sm max-w-[80%] leading-relaxed">
+                                Hello! I am your AI career coach. You can ask me career planning questions, request analysis of your resume profile, or inquire about trending skills. Upload a resume to get more customized, context-aware suggestions!
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Send Message Input Bar -->
+                    <div class="bg-slate-950 p-4 border-t border-white/5 flex items-center gap-2">
+                        <input id="chat-input" type="text" class="flex-1 bg-slate-900 border border-white/10 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-orange-500 text-slate-200" placeholder="Type your career question..." onkeydown="if(event.key === 'Enter') sendChatMessage()">
+                        <button class="bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm px-6 py-3 rounded-lg transition-all" onclick="sendChatMessage()">
+                            Send
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SECTION: ANALYTICS DASHBOARD -->
+        <section id="sec-analytics" class="tab-content hidden transition-all duration-300 space-y-8">
+            
+            <!-- Summary stats row -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="glass-panel p-6 flex flex-col justify-between">
+                    <span class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Total Database Jobs</span>
+                    <span id="stat-total-jobs" class="text-3xl font-extrabold text-slate-100 font-display mt-2">0</span>
+                    <span class="text-[10px] text-slate-500 mt-2">Indexed via crawler & Kafka pipelines</span>
+                </div>
+                <div class="glass-panel p-6 flex flex-col justify-between">
+                    <span class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Applications Sent</span>
+                    <span id="stat-total-apps" class="text-3xl font-extrabold text-orange-500 font-display mt-2">0</span>
+                    <span class="text-[10px] text-slate-500 mt-2">Sent to cofriend4@gmail.com</span>
+                </div>
+                <div class="glass-panel p-6 flex flex-col justify-between">
+                    <span class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Average Market Salary</span>
+                    <span id="stat-avg-salary" class="text-3xl font-extrabold text-slate-100 font-display mt-2">$0</span>
+                    <span class="text-[10px] text-slate-500 mt-2">Calculated dynamically using SparkSQL</span>
+                </div>
+                <div class="glass-panel p-6 flex flex-col justify-between">
+                    <span class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Top Hiring Hub</span>
+                    <span id="stat-top-loc" class="text-3xl font-extrabold text-slate-100 font-display mt-2">N/A</span>
+                    <span class="text-[10px] text-slate-500 mt-2">Highest posting volume location</span>
+                </div>
+            </div>
+
+            <!-- Charts double column grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Trending Skills -->
+                <div class="glass-panel p-6">
+                    <h3 class="text-md font-bold font-display text-slate-300 mb-4 flex items-center justify-between">
+                        <span>📈 Trending Skills (Last 30 Days)</span>
+                        <span class="text-[10px] bg-slate-900 border border-white/5 rounded px-2 py-0.5 text-slate-500">Spark engine window</span>
+                    </h3>
+                    <div class="h-80 relative">
+                        <canvas id="trendingChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Salary Distribution -->
+                <div class="glass-panel p-6">
+                    <h3 class="text-md font-bold font-display text-slate-300 mb-4">💰 Salary Distribution ranges</h3>
+                    <div class="h-80 relative">
+                        <canvas id="salaryChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Skill Demand analysis -->
+                <div class="glass-panel p-6">
+                    <h3 class="text-md font-bold font-display text-slate-300 mb-4">🔧 Top In-Demand Technical Skills</h3>
+                    <div class="h-80 relative">
+                        <canvas id="skillsChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Application Sent Analytics -->
+                <div class="glass-panel p-6">
+                    <h3 class="text-md font-bold font-display text-slate-300 mb-4 flex items-center justify-between">
+                        <span>📧 Sent application statistics</span>
+                        <button class="text-[10px] text-slate-400 underline" onclick="loadAnalytics()">Refresh Data</button>
+                    </h3>
+                    <div class="h-80 relative flex items-center justify-center flex-col text-slate-500">
+                        <div id="app-analytics-list" class="w-full space-y-4 max-h-[300px] overflow-y-auto">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- SECTION: SENT APPLICATION LOG -->
+        <section id="sec-applications" class="tab-content hidden transition-all duration-300 space-y-6">
+            <div class="flex items-center justify-between border-b border-white/5 pb-4">
+                <div>
+                    <h2 class="text-2xl font-bold font-display">Applications Dispatch Log</h2>
+                    <p class="text-slate-400 text-xs mt-1">Audit log of all AI application emails sent from your profile</p>
+                </div>
+                <button class="bg-slate-900 hover:bg-slate-800 border border-white/10 text-xs px-4 py-2 rounded-lg transition-all" onclick="loadSentApplications()">
+                    🔄 Refresh Log
+                </button>
+            </div>
+
+            <!-- Table log container -->
+            <div class="glass-panel overflow-hidden">
+                <table class="w-full text-left border-collapse text-xs md:text-sm">
+                    <thead>
+                        <tr class="bg-slate-900 border-b border-white/5 text-slate-400">
+                            <th class="p-4 font-semibold uppercase">Recipient HR</th>
+                            <th class="p-4 font-semibold uppercase">Email Subject</th>
+                            <th class="p-4 font-semibold uppercase text-center">Status</th>
+                            <th class="p-4 font-semibold uppercase text-right">Sent Time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="applications-tbody" class="divide-y divide-white/5">
+                        <!-- Filled dynamically -->
+                        <tr>
+                            <td colspan="4" class="p-8 text-center text-slate-500">No sent applications found in database records.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- EMAIL COMPOSER PANEL (SLIDE-OVER / MODAL DRAWER) -->
+    <div id="composer-backdrop" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9990] hidden transition-all duration-300" onclick="closeComposer()"></div>
+    
+    <div id="composer-drawer" class="fixed bottom-0 right-0 top-0 w-full max-w-xl bg-slate-900 border-l border-white/10 z-[9995] transform translate-x-full transition-transform duration-300 flex flex-col">
+        <div class="p-6 border-b border-white/5 flex items-center justify-between bg-slate-950">
+            <div>
+                <h3 class="text-lg font-bold font-display text-slate-200">Prepare Application Email</h3>
+                <p id="comp-job-tag" class="text-xs text-orange-500 mt-1">Job title • Company</p>
+            </div>
+            <button class="text-slate-400 hover:text-slate-200 text-2xl" onclick="closeComposer()">×</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6 space-y-4">
+            <!-- Composer Loader -->
+            <div id="composer-loader" class="hidden text-center py-12 text-slate-400">
+                <span class="inline-block animate-spin text-2xl mb-2">⚡</span>
+                <p class="text-xs">AutoGen EmailComposerAgent composing personalized draft...</p>
+            </div>
+
+            <!-- Composer Form -->
+            <div id="composer-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1.5 uppercase font-semibold">Recipient Email (HR)</label>
+                    <input id="comp-to" type="email" class="w-full bg-slate-950 border border-white/10 rounded-lg px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-orange-500" value="cofriend4@gmail.com">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1.5 uppercase font-semibold">Subject Line</label>
+                    <input id="comp-subject" type="text" class="w-full bg-slate-950 border border-white/10 rounded-lg px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-orange-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1.5 uppercase font-semibold">Email Body</label>
+                    <textarea id="comp-body" rows="12" class="w-full bg-slate-950 border border-white/10 rounded-lg px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-orange-500 leading-relaxed font-mono"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1.5 uppercase font-semibold">Attachments</label>
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between bg-slate-950 px-3 py-2.5 rounded-lg border border-white/5 text-xs text-slate-400">
+                            <span>📄 Candidate_Resume.pdf</span>
+                            <span class="text-[10px] text-green-500">Auto-Attached</span>
+                        </div>
+                        <div class="flex items-center justify-between bg-slate-950 px-3 py-2.5 rounded-lg border border-white/5 text-xs text-slate-400">
+                            <span>📄 Skills_Summary_Summary.pdf</span>
+                            <span class="text-[10px] text-green-500">Auto-Generated</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-6 border-t border-white/5 bg-slate-950 flex items-center justify-between">
+            <button class="bg-white/5 hover:bg-white/10 border border-white/10 text-white font-semibold text-xs px-5 py-3 rounded-lg transition-all" onclick="closeComposer()">
+                Cancel
+            </button>
+            <button id="btn-send-email" class="bg-orange-500 hover:bg-orange-600 text-white font-semibold text-xs px-8 py-3 rounded-lg transition-all shadow-md shadow-orange-500/10" onclick="dispatchComposerEmail()">
+                Approve & Send Email
+            </button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/5 mt-16 py-10 px-6 text-center text-slate-500 text-xs">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+            <p>© 2026 AI Job Recommendation System. Built with Apache Spark, Kafka, RAG, & LangGraph.</p>
+            <p>Team Members: M Abubakar (0076) • Mohsin Sajjad (0118) • Ali Zaman (0042) • Muhammad Mustafa (0103)</p>
+        </div>
+    </footer>
+
+    <!-- CORE JAVASCRIPT SYSTEM PIPELINE -->
+    <script src="/static/js/main.js"></script>
+</body>
+</html>

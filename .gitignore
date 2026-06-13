@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.vscode/
+
+data/.checkpoints/
+data/uploads/
+data/chroma_db/
+*.db
+
+flask_error.txt
+flask_output.txt
